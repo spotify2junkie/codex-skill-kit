@@ -3,6 +3,9 @@
 Cloudflare Worker behind the private ActiveSG booking shortcut.
 
 - `src/index.js` — unlock page, session cookie, venue/time-slot page.
+- Generate Link: exactly two selected hours open one ActiveSG subvenues link
+  carrying both `timeslot` values (both hours listed and booked on one page);
+  one hour, or three or more, open one window per hour.
 - `src/password.js` — page credential. The password is the `PAGE_PASSWORD`
   secret and is fixed (weekly rotation is disabled; `PasswordCoordinator`
   and the `PASSWORDS` KV stay bound but unused).

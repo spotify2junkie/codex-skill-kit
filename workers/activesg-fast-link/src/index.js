@@ -358,7 +358,7 @@ function renderPage(activityId, venues) {
         <header class="masthead">
             <p class="eyebrow">Venue selection</p>
             <h1>Find your next session.</h1>
-            <p class="intro">Choose a hall and any number of time slots. Each hour opens in its own ActiveSG booking window.</p>
+            <p class="intro">Choose a hall and any number of time slots. Two hours open together in one ActiveSG booking window; otherwise each hour opens in its own.</p>
             <p class="target-date" id="target-date" aria-live="polite"></p>
         </header>
         <section class="module" aria-labelledby="venue-heading">
@@ -398,6 +398,7 @@ function renderPage(activityId, venues) {
         const selectionCount = document.getElementById('selection-count');
         const targetDate = document.getElementById('target-date');
         const generateButton = document.getElementById('generate-link');
+        const bookingHint = document.getElementById('booking-hint');
         const bookingFallback = document.getElementById('booking-fallback');
         const bookingFallbackLinks = document.getElementById('booking-fallback-links');
         const selectedTimeSlots = [];
@@ -426,6 +427,9 @@ function renderPage(activityId, venues) {
                 button.setAttribute('aria-pressed', String(selected));
             });
             selectionCount.textContent = selectedTimeSlots.length + ' selected';
+            bookingHint.textContent = selectedTimeSlots.length === 0 ? 'Select one or more time slots.'
+                : selectedTimeSlots.length === 2 ? 'Both hours open together in one booking window.'
+                : 'Each hour opens in its own booking window.';
         }
 
         function toggleTimeSlot(slot) {
@@ -500,6 +504,15 @@ function renderPage(activityId, venues) {
             bookingFallback.hidden = bookings.length === 0;
         }
 
+        function buildBookings(venue, slots, futureDate) {
+            // Exactly two hours: one ActiveSG page lists both hours and books them together.
+            if (slots.length === 2) {
+                const pair = slots.slice().sort((a, b) => timeSlots.indexOf(a) - timeSlots.indexOf(b));
+                return [{ slot: pair.join(' + '), url: generateActivesgUrl(venue, pair, futureDate) }];
+            }
+            return slots.map(slot => ({ slot, url: generateActivesgUrl(venue, [slot], futureDate) }));
+        }
+
         function generateLink() {
             if (selectedTimeSlots.length === 0) {
                 alert('Please select at least one time slot.');
@@ -508,10 +521,7 @@ function renderPage(activityId, venues) {
             const venue = document.getElementById('venue').value;
             const futureDate = getFutureDate();
             showTargetDate(futureDate);
-            const bookings = selectedTimeSlots.map(slot => ({
-                slot,
-                url: generateActivesgUrl(venue, [slot], futureDate),
-            }));
+            const bookings = buildBookings(venue, selectedTimeSlots, futureDate);
             const opened = bookings.map(({ url }) => Boolean(window.open(url, '_blank')));
             showBookingFallback(getBlockedBookings(bookings, opened));
         }
