@@ -30,5 +30,7 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PasswordCoordinator"] }
   ],
-  "triggers": { "crons": ["0 16 * * SUN"] }
+  // Empty list on purpose: it removes the old weekly rotation cron on deploy.
+  // (Omitting "triggers" would leave the existing cron in place.)
+  "triggers": { "crons": [] }
 }

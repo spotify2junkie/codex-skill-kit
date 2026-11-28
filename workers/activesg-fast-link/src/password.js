@@ -36,32 +36,12 @@ async function readRecord(env, weekId) {
   const value = await env.PASSWORDS.get(`${PASSWORD_KEY_PREFIX}${weekId}`, "json");
   return isPasswordRecord(value, weekId) ? value : null;
 }
+// The page password is fixed: it is the PAGE_PASSWORD secret and no longer rotates.
+// The weekly rotation (PasswordCoordinator + PASSWORDS KV) is no longer consulted.
+export const FIXED_ROTATION_ID = "fixedpassword000";
 export async function currentCredential(env, timestamp = Date.now()) {
-  const week = singaporeWeekId(timestamp);
-  try {
-    const id = env.PASSWORD_COORDINATOR.idFromName("weekly-password");
-    const stub = env.PASSWORD_COORDINATOR.get(id);
-    const response = await stub.fetch(`https://password-coordinator/credential?week=${week}`);
-    if (!response.ok) return null;
-    const status = (
-      /** @type {unknown} */
-      await response.json()
-    );
-    if (status === null || typeof status !== "object" || singaporeWeekId(Date.now()) !== week) return null;
-    const state = (
-      /** @type {Record<string, unknown>} */
-      status
-    );
-    if (state.kind === "bootstrap" && state.week === week && state.rotationId === "bootstrap0000000" && typeof env.PAGE_PASSWORD === "string" && env.PAGE_PASSWORD.length > 0) {
-      return { kind: "bootstrap", week, rotationId: state.rotationId, password: env.PAGE_PASSWORD };
-    }
-    if (state.kind !== "active" || state.week !== week || typeof state.rotationId !== "string") return null;
-    const record = await readRecord(env, week);
-    if (!record || record.rotationId !== state.rotationId || singaporeWeekId(Date.now()) !== week) return null;
-    return { ...record, kind: "weekly" };
-  } catch {
-    return null;
-  }
+  if (typeof env.PAGE_PASSWORD !== "string" || env.PAGE_PASSWORD.length === 0) return null;
+  return { kind: "fixed", week: singaporeWeekId(timestamp), rotationId: FIXED_ROTATION_ID, password: env.PAGE_PASSWORD };
 }
 export async function rotatePassword(env, scheduledTime) {
   const scheduledWeek = singaporeWeekId(scheduledTime);

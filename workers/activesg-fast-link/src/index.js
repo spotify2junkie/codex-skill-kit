@@ -1,4 +1,4 @@
-import { currentCredential, nextSingaporeWeekStart, notifyBark, rotatePassword, singaporeWeekId } from './password.js';
+import { currentCredential, nextSingaporeWeekStart, singaporeWeekId } from './password.js';
 
 export { PasswordCoordinator } from './password.js';
 
@@ -393,7 +393,7 @@ function renderPage(activityId, venues) {
     </div>
     <script>
         const activityId = "${escapeHtml(activityId)}";
-        const timeSlots = ['10-11', '11-12', '12-13', '13-14', '14-15', '15-16', '16-17', '17-18', '18-19', '19-20', '20-21', '21-22'];
+        const timeSlots = ['07-08', '08-09', '09-10', '10-11', '11-12', '12-13', '13-14', '14-15', '15-16', '16-17', '17-18', '18-19', '19-20', '20-21', '21-22'];
         const timeSlotsContainer = document.getElementById('time-slots');
         const selectionCount = document.getElementById('selection-count');
         const targetDate = document.getElementById('target-date');
@@ -581,8 +581,9 @@ export default {
     });
   },
   /** @param {{ scheduledTime: number }} controller @param {WorkerEnv} env */
-  async scheduled(controller, env) {
-    const record = await rotatePassword(env, controller.scheduledTime);
-    await notifyBark(env, record.password);
+  // Weekly password rotation is disabled: the cron trigger is removed in wrangler.jsonc,
+  // and this handler is a no-op in case a stale trigger still fires.
+  async scheduled() {
+    console.log("Password rotation is disabled; nothing to do");
   }
 };
