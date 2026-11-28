@@ -1,0 +1,34 @@
+// Reconstructed from production version 220ed281 (2026-11-14) of Worker activesg-fast-link.
+// Secrets (PAGE_PASSWORD, SESSION_SIGNING_KEY, BARK_BASE, BARK_DEVICE_KEY, SCHEDULE_TRIGGER_KEY)
+// live only in Cloudflare and are never stored here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "activesg-fast-link",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-27",
+  "workers_dev": true,
+  "observability": { "enabled": false, "logs": { "enabled": false } },
+  "vars": {
+    "ACTIVITY_ID": "YLONatwvqJfikKOmB5N9U",
+    "PASSWORD_BOOTSTRAP_WEEK": "2026-11-02",
+    "VENUE_ID_CRESCENT": "S1a100KWjvY7ofteyu0fV",
+    "VENUE_ID_DELTA": "a3jznoZlsfyJrl43Tbnog",
+    "VENUE_ID_FARRER_PARK": "WHa3066PaItBKX5ZwvueP",
+    "VENUE_ID_HEARTBEAT_BEDOK": "2vQVXKogKPojlagjzNxeX",
+    "VENUE_ID_CLEMENTI_SPORT_HALL": "fU1NDT1wfMMSGcB2GUPst",
+    "VENUE_ID_PEICAI_SECONDARY_SCHOOL": "V0cHEdFG8rbptwBMI8yGd",
+    "VENUE_ID_ST_GABRIELS_SECONDARY_SCHOOL": "RBC3BhHXlonpOAHS8vVYH"
+  },
+  "kv_namespaces": [
+    { "binding": "PASSWORDS", "id": "551cde96d5794969935b587442cf14a1" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PASSWORD_COORDINATOR", "class_name": "PasswordCoordinator" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PasswordCoordinator"] }
+  ],
+  "triggers": { "crons": ["0 16 * * SUN"] }
+}
