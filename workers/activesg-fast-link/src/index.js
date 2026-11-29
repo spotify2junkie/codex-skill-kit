@@ -358,7 +358,7 @@ function renderPage(activityId, venues) {
         <header class="masthead">
             <p class="eyebrow">Venue selection</p>
             <h1>Find your next session.</h1>
-            <p class="intro">Choose a hall and any number of time slots. Each hour opens in its own ActiveSG booking window.</p>
+            <p class="intro">Choose a hall and any number of time slots. You get a link for each hour, plus a combined link for each pair of back-to-back hours. All links are listed below; your browser may block some of them from opening automatically.</p>
             <p class="target-date" id="target-date" aria-live="polite"></p>
         </header>
         <section class="module" aria-labelledby="venue-heading">
@@ -384,8 +384,8 @@ function renderPage(activityId, venues) {
             </div>
         </div>
         <section class="booking-fallback" id="booking-fallback" aria-live="polite" aria-labelledby="booking-fallback-heading" hidden>
-            <h2 id="booking-fallback-heading">Open remaining booking windows</h2>
-            <p>Some windows were blocked. Tap each link to open its hour on ActiveSG.</p>
+            <h2 id="booking-fallback-heading">Booking links</h2>
+            <p>Tap a link to open it on ActiveSG. Combined links book both hours on one page.</p>
             <ul id="booking-fallback-links"></ul>
         </section>
     </main>
@@ -398,6 +398,7 @@ function renderPage(activityId, venues) {
         const selectionCount = document.getElementById('selection-count');
         const targetDate = document.getElementById('target-date');
         const generateButton = document.getElementById('generate-link');
+        const bookingHint = document.getElementById('booking-hint');
         const bookingFallback = document.getElementById('booking-fallback');
         const bookingFallbackLinks = document.getElementById('booking-fallback-links');
         const selectedTimeSlots = [];
@@ -426,6 +427,10 @@ function renderPage(activityId, venues) {
                 button.setAttribute('aria-pressed', String(selected));
             });
             selectionCount.textContent = selectedTimeSlots.length + ' selected';
+            const linkCount = selectedTimeSlots.length === 0 ? 0 : buildBookings('', selectedTimeSlots, getFutureDate()).length;
+            bookingHint.textContent = linkCount === 0 ? 'Select one or more time slots.'
+                : linkCount + (linkCount === 1 ? ' booking link.' : ' booking links.');
+            refreshBookingList();
         }
 
         function toggleTimeSlot(slot) {
@@ -461,7 +466,7 @@ function renderPage(activityId, venues) {
             }
             clearTimeout(flipTimer);
             flipTimer = setTimeout(() => {
-                showTargetDate(getFutureDate());
+                refreshBookingList();
                 scheduleFlipRefresh();
             }, singaporeFlip.getTime() - singaporeOffsetMs - now);
         }
@@ -481,11 +486,7 @@ function renderPage(activityId, venues) {
                 + '/venues/' + venue + '/subvenues?' + params;
         }
 
-        function getBlockedBookings(bookings, opened) {
-            return bookings.filter((booking, index) => !opened[index]);
-        }
-
-        function showBookingFallback(bookings) {
+        function showBookingList(bookings) {
             bookingFallbackLinks.replaceChildren();
             bookings.forEach(({ slot, url }) => {
                 const item = document.createElement('li');
@@ -500,30 +501,53 @@ function renderPage(activityId, venues) {
             bookingFallback.hidden = bookings.length === 0;
         }
 
+        // One link per selected hour, then one combined link for each pair of back-to-back
+        // selected hours (ActiveSG lists both hours on one page and books them together).
+        // Non-adjacent hours are never combined, and no link spans more than two hours.
+        function buildBookings(venue, slots, futureDate) {
+            const ordered = slots.slice().sort((a, b) => timeSlots.indexOf(a) - timeSlots.indexOf(b));
+            const singles = ordered.map(slot => ({ slot, url: generateActivesgUrl(venue, [slot], futureDate) }));
+            const pairs = [];
+            for (let i = 1; i < ordered.length; i++) {
+                if (timeSlots.indexOf(ordered[i]) - timeSlots.indexOf(ordered[i - 1]) === 1) {
+                    const pair = [ordered[i - 1], ordered[i]];
+                    pairs.push({ slot: pair.join(' + '), url: generateActivesgUrl(venue, pair, futureDate) });
+                }
+            }
+            return singles.concat(pairs);
+        }
+
+        function currentBookings() {
+            const futureDate = getFutureDate();
+            showTargetDate(futureDate);
+            return buildBookings(document.getElementById('venue').value, selectedTimeSlots, futureDate);
+        }
+
+        // Rebuilt on every selection, venue or date change so it never shows an earlier selection.
+        function refreshBookingList() {
+            const bookings = currentBookings();
+            showBookingList(bookings);
+            return bookings;
+        }
+
         function generateLink() {
             if (selectedTimeSlots.length === 0) {
                 alert('Please select at least one time slot.');
                 return;
             }
-            const venue = document.getElementById('venue').value;
-            const futureDate = getFutureDate();
-            showTargetDate(futureDate);
-            const bookings = selectedTimeSlots.map(slot => ({
-                slot,
-                url: generateActivesgUrl(venue, [slot], futureDate),
-            }));
-            const opened = bookings.map(({ url }) => Boolean(window.open(url, '_blank')));
-            showBookingFallback(getBlockedBookings(bookings, opened));
+            const bookings = refreshBookingList();
+            bookings.forEach(({ url }) => window.open(url, '_blank'));
         }
 
         showTargetDate(getFutureDate());
         scheduleFlipRefresh();
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
-                showTargetDate(getFutureDate());
+                refreshBookingList();
                 scheduleFlipRefresh();
             }
         });
+        document.getElementById('venue').addEventListener('change', refreshBookingList);
         generateButton.addEventListener('click', generateLink);
     <\/script>
 </body>
